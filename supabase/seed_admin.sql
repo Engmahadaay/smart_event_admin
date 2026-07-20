@@ -1,0 +1,7 @@
+-- Promote an existing Auth user to admin (shared profiles table with the website):
+--
+-- UPDATE public.profiles
+-- SET role = 'admin'
+-- WHERE email = 'your-admin@email.com';
+--
+-- Roles: attendee | organizer | admin
