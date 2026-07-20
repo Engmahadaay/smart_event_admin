@@ -357,6 +357,10 @@ export function OrganizersPage() {
         if (error) throw error
         await logActivity('organizer_updated', 'user', editing.id)
       } else {
+        if (!form.email.trim()) throw new Error('Email is required')
+        if (!form.password || form.password.length < 8) {
+          throw new Error('Password must be at least 8 characters')
+        }
         const profile = await adminCreateOrPromoteUser({
           email: form.email.trim(),
           password: form.password,
@@ -456,7 +460,7 @@ export function OrganizersPage() {
     <div>
       <PageHeader
         title="Organizers"
-        description="Organizers are profiles with role = organizer (shared profiles table)."
+        description="Create organizers from admin. Public website is for attendee registration only."
         actions={
           canWrite ? (
             <Button
@@ -498,8 +502,15 @@ export function OrganizersPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           {!editing && (
             <>
-              <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-              <Input label="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <Input label="Email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <Input
+                label="Login password"
+                type="password"
+                required
+                placeholder="Min 8 characters"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
             </>
           )}
           <Input label="Contact name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
