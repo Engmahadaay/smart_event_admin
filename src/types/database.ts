@@ -118,6 +118,7 @@ export interface Ticket {
 export interface CheckInResult {
   ok: boolean
   already_checked_in: boolean
+  can_confirm?: boolean
   ticket_id: string | null
   booking_id: string | null
   booking_number: string
@@ -129,6 +130,7 @@ export interface CheckInResult {
   ticket_type: string | null
   status: string
   checked_in_at: string | null
+  qr_token?: string
   message?: string
 }
 

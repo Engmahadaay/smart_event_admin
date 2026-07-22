@@ -4,7 +4,7 @@ import { Html5Qrcode } from 'html5-qrcode'
 import { AlertCircle, Camera, CheckCircle2, Keyboard, XCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, ticketStatusLabel } from '@/lib/utils'
 import { Badge, Card, PageHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -27,9 +27,11 @@ export function ScanPage() {
   const [mode, setMode] = useState<'camera' | 'manual'>('camera')
   const [eventId, setEventId] = useState('')
   const [manual, setManual] = useState('')
-  const [result, setResult] = useState<CheckInResult | null>(null)
+  const [preview, setPreview] = useState<CheckInResult | null>(null)
+  const [confirmed, setConfirmed] = useState<CheckInResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const lastScan = useRef('')
   const eventIdRef = useRef(eventId)
@@ -54,6 +56,13 @@ export function ScanPage() {
     },
   })
 
+  function clearPreview() {
+    setPreview(null)
+    setConfirmed(null)
+    setError('')
+    lastScan.current = ''
+  }
+
   async function processToken(raw: string) {
     const token = extractToken(raw)
     if (!token || busyRef.current) return
@@ -61,15 +70,15 @@ export function ScanPage() {
       setError('Select an event before scanning')
       return
     }
-    if (token === lastScan.current) return
+    if (token === lastScan.current && preview) return
     lastScan.current = token
     setBusy(true)
     setError('')
-    setResult(null)
+    setPreview(null)
+    setConfirmed(null)
 
-    const { data, error: err } = await supabase.rpc('check_in_by_qr', {
+    const { data, error: err } = await supabase.rpc('lookup_ticket_by_qr', {
       p_qr_token: token,
-      p_method: mode === 'camera' ? 'qr' : 'manual',
       p_event_id: eventIdRef.current || null,
     })
 
@@ -77,12 +86,32 @@ export function ScanPage() {
       setError(err.message)
       lastScan.current = ''
     } else {
-      setResult(data as CheckInResult)
+      setPreview(data as CheckInResult)
     }
     setBusy(false)
+  }
+
+  async function confirmCheckIn() {
+    if (!preview?.qr_token || preview.already_checked_in || !preview.can_confirm) return
+    setConfirming(true)
+    setError('')
+
+    const { data, error: err } = await supabase.rpc('check_in_by_qr', {
+      p_qr_token: preview.qr_token,
+      p_method: mode === 'camera' ? 'qr' : 'manual',
+      p_event_id: eventIdRef.current || null,
+    })
+
+    if (err) {
+      setError(err.message)
+    } else {
+      setConfirmed(data as CheckInResult)
+      setPreview(null)
+    }
+    setConfirming(false)
     setTimeout(() => {
       lastScan.current = ''
-    }, 4000)
+    }, 2500)
   }
 
   useEffect(() => {
@@ -112,20 +141,14 @@ export function ScanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
 
-  const outcome =
-    error
-      ? 'error'
-      : result?.already_checked_in
-        ? 'already'
-        : result?.ok
-          ? 'success'
-          : null
+  const display = confirmed || preview
+  const canConfirm = Boolean(preview && preview.can_confirm && !preview.already_checked_in && !confirmed)
 
   return (
     <div>
       <PageHeader
         title="QR Scanner"
-        description="Scan tickets at the gate. Valid unused tickets are marked Checked In instantly."
+        description="Scan a ticket to review attendee details, then confirm check-in before entry."
       />
 
       <Card className="p-4 mb-4">
@@ -149,7 +172,7 @@ export function ScanPage() {
           size="sm"
           onClick={() => {
             setMode('camera')
-            setError('')
+            clearPreview()
           }}
         >
           <Camera className="h-4 w-4" /> Camera
@@ -157,7 +180,10 @@ export function ScanPage() {
         <Button
           variant={mode === 'manual' ? 'primary' : 'outline'}
           size="sm"
-          onClick={() => setMode('manual')}
+          onClick={() => {
+            setMode('manual')
+            clearPreview()
+          }}
         >
           <Keyboard className="h-4 w-4" /> Manual
         </Button>
@@ -186,13 +212,13 @@ export function ScanPage() {
               className="flex-1 font-mono text-sm"
             />
             <Button type="submit" loading={busy}>
-              Check in
+              Look up
             </Button>
           </form>
         </Card>
       )}
 
-      {outcome === 'error' && (
+      {error && (
         <Card className="mb-4 border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/50 dark:bg-rose-950/30">
           <div className="flex items-start gap-3 text-rose-700 dark:text-rose-300">
             <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
@@ -204,51 +230,97 @@ export function ScanPage() {
         </Card>
       )}
 
-      {result && outcome !== 'error' && (
+      {display && (
         <Card
           className={`mb-4 p-5 ring-1 ${
-            outcome === 'already'
-              ? 'bg-amber-50 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-800'
-              : 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800'
+            confirmed
+              ? 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800'
+              : display.already_checked_in
+                ? 'bg-amber-50 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-800'
+                : 'bg-sky-50 ring-sky-200 dark:bg-sky-950/30 dark:ring-sky-800'
           }`}
         >
           <div className="flex items-center gap-2 mb-4">
-            {outcome === 'already' ? (
+            {confirmed ? (
+              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+            ) : display.already_checked_in ? (
               <AlertCircle className="h-6 w-6 text-amber-600" />
             ) : (
-              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+              <AlertCircle className="h-6 w-6 text-sky-600" />
             )}
             <p className="text-lg font-semibold">
-              {outcome === 'already' ? 'Already Checked In' : 'Checked In'}
+              {confirmed
+                ? 'Checked In'
+                : display.already_checked_in
+                  ? 'Already Checked In'
+                  : 'Verify attendee'}
             </p>
-            <Badge status={result.status === 'used' ? 'used' : result.status} />
+            <Badge status={display.status === 'used' ? 'used' : display.status}>
+              {ticketStatusLabel(display.status)}
+            </Badge>
           </div>
+
           <dl className="grid gap-3 sm:grid-cols-2 text-sm">
             <div>
-              <dt className="text-slate-500">Attendee</dt>
-              <dd className="font-medium">{result.attendee_name}</dd>
+              <dt className="text-slate-500">Name</dt>
+              <dd className="font-medium">{display.attendee_name}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Event</dt>
-              <dd className="font-medium">{result.event_title}</dd>
+              <dd className="font-medium">{display.event_title}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Ticket type</dt>
-              <dd>{result.ticket_type || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Ticket #</dt>
-              <dd className="font-mono text-xs">{result.ticket_number}</dd>
+              <dd>{display.ticket_type || '—'}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Booking ID</dt>
-              <dd className="font-mono text-xs">{result.booking_number || result.booking_id || '—'}</dd>
+              <dd className="font-mono text-xs">{display.booking_number || display.booking_id || '—'}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">Checked in at</dt>
-              <dd>{result.checked_in_at ? formatDateTime(result.checked_in_at) : '—'}</dd>
+              <dt className="text-slate-500">Ticket #</dt>
+              <dd className="font-mono text-xs">{display.ticket_number}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Ticket status</dt>
+              <dd>{ticketStatusLabel(display.status)}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-slate-500">Check-in details</dt>
+              <dd>
+                {display.checked_in_at
+                  ? `Previously checked in ${formatDateTime(display.checked_in_at)}`
+                  : confirmed
+                    ? `Checked in ${formatDateTime(confirmed.checked_in_at || new Date().toISOString())}`
+                    : 'Not checked in yet — confirm below to grant entry'}
+              </dd>
             </div>
           </dl>
+
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+            <Button
+              className="sm:flex-1"
+              size="lg"
+              loading={confirming}
+              disabled={!canConfirm || confirming}
+              onClick={() => void confirmCheckIn()}
+            >
+              Confirm Check-in
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={confirming}
+              onClick={clearPreview}
+            >
+              Cancel
+            </Button>
+          </div>
+          {display.already_checked_in && !confirmed && (
+            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+              This ticket was already used. Confirm Check-in is disabled.
+            </p>
+          )}
         </Card>
       )}
     </div>
