@@ -28,13 +28,25 @@ export function LiveCheckInPage() {
   const { data: events = [] } = useQuery({
     queryKey: ['checkin-events', user?.id, isAdmin],
     queryFn: async () => {
-      let q = supabase
+      if (isAdmin) {
+        const { data, error } = await supabase
+          .from('events')
+          .select('id, title, starts_at, organizer_id')
+          .neq('status', 'draft')
+          .order('starts_at', { ascending: false })
+        if (error) throw error
+        return data as Event[]
+      }
+      const { data: ids, error: idErr } = await supabase.rpc('my_managed_event_ids')
+      if (idErr) throw idErr
+      const eventIds = (ids as string[]) || []
+      if (!eventIds.length) return []
+      const { data, error } = await supabase
         .from('events')
         .select('id, title, starts_at, organizer_id')
+        .in('id', eventIds)
         .neq('status', 'draft')
         .order('starts_at', { ascending: false })
-      if (!isAdmin && user?.id) q = q.eq('organizer_id', user.id)
-      const { data, error } = await q
       if (error) throw error
       return data as Event[]
     },

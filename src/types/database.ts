@@ -58,6 +58,14 @@ export interface Event {
   updated_at: string
   category?: Category | null
   organizer?: Profile | null
+  event_organizers?: EventOrganizer[]
+}
+
+export interface EventOrganizer {
+  event_id: string
+  organizer_id: string
+  created_at?: string
+  organizer?: Profile | null
 }
 
 export interface TicketType {

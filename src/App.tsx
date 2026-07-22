@@ -5,6 +5,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
+import { AdminOnlyRoute } from '@/components/layout/AdminOnlyRoute'
 import { LoginPage, ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/AuthPages'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
 import { EventsPage } from '@/pages/events/EventsPage'
@@ -51,23 +52,26 @@ export default function App() {
                 <Route element={<AdminLayout />}>
                   <Route index element={<DashboardPage />} />
                   <Route path="events" element={<EventsPage />} />
-                  <Route path="categories" element={<CategoriesPage />} />
-                  <Route path="organizers" element={<OrganizersPage />} />
-                  <Route path="users" element={<UsersPage />} />
-                  <Route path="bookings" element={<BookingsPage />} />
                   <Route path="tickets" element={<TicketsPage />} />
                   <Route path="scan" element={<ScanPage />} />
-                  <Route path="check-ins" element={<LiveCheckInPage />} />
-                  <Route path="payments" element={<PaymentsPage />} />
-                  <Route path="coupons" element={<CouponsPage />} />
-                  <Route path="reports" element={<ReportsPage />} />
                   <Route path="reviews" element={<ReviewsPage />} />
                   <Route path="notifications" element={<NotificationsPage />} />
-                  <Route path="cms" element={<CmsPage />} />
-                  <Route path="media" element={<MediaPage />} />
-                  <Route path="settings" element={<SettingsPage />} />
                   <Route path="profile" element={<ProfilePage />} />
-                  <Route path="activity-logs" element={<ActivityLogsPage />} />
+
+                  <Route element={<AdminOnlyRoute />}>
+                    <Route path="categories" element={<CategoriesPage />} />
+                    <Route path="organizers" element={<OrganizersPage />} />
+                    <Route path="users" element={<UsersPage />} />
+                    <Route path="bookings" element={<BookingsPage />} />
+                    <Route path="check-ins" element={<LiveCheckInPage />} />
+                    <Route path="payments" element={<PaymentsPage />} />
+                    <Route path="coupons" element={<CouponsPage />} />
+                    <Route path="reports" element={<ReportsPage />} />
+                    <Route path="cms" element={<CmsPage />} />
+                    <Route path="media" element={<MediaPage />} />
+                    <Route path="settings" element={<SettingsPage />} />
+                    <Route path="activity-logs" element={<ActivityLogsPage />} />
+                  </Route>
                 </Route>
               </Route>
 

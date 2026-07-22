@@ -23,27 +23,35 @@ import {
   Radio,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/contexts/AuthContext'
 
-const nav = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/events', label: 'Events', icon: CalendarDays },
-  { to: '/categories', label: 'Categories', icon: Tags },
-  { to: '/organizers', label: 'Organizers', icon: Building2 },
-  { to: '/users', label: 'Users', icon: Users },
-  { to: '/bookings', label: 'Bookings', icon: Ticket },
-  { to: '/tickets', label: 'Tickets', icon: QrCode },
-  { to: '/scan', label: 'QR Scanner', icon: ScanLine },
-  { to: '/check-ins', label: 'Live Check-ins', icon: Radio },
-  { to: '/payments', label: 'Payments', icon: CreditCard },
-  { to: '/coupons', label: 'Coupons', icon: Percent },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/reviews', label: 'Reviews', icon: Star },
-  { to: '/notifications', label: 'Notifications', icon: Bell },
-  { to: '/cms', label: 'CMS', icon: LayoutTemplate },
-  { to: '/media', label: 'Media', icon: Image },
-  { to: '/activity-logs', label: 'Activity Logs', icon: ScrollText },
-  { to: '/settings', label: 'Settings', icon: Settings },
-  { to: '/profile', label: 'Profile', icon: UserCircle },
+type NavItem = {
+  to: string
+  label: string
+  icon: typeof LayoutDashboard
+  roles: Array<'admin' | 'organizer'>
+}
+
+const nav: NavItem[] = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'organizer'] },
+  { to: '/events', label: 'Events', icon: CalendarDays, roles: ['admin', 'organizer'] },
+  { to: '/scan', label: 'QR Scanner', icon: ScanLine, roles: ['admin', 'organizer'] },
+  { to: '/tickets', label: 'Tickets', icon: QrCode, roles: ['admin', 'organizer'] },
+  { to: '/reviews', label: 'Reviews', icon: Star, roles: ['admin', 'organizer'] },
+  { to: '/notifications', label: 'Notifications', icon: Bell, roles: ['admin', 'organizer'] },
+  { to: '/categories', label: 'Categories', icon: Tags, roles: ['admin'] },
+  { to: '/organizers', label: 'Organizers', icon: Building2, roles: ['admin'] },
+  { to: '/users', label: 'Users', icon: Users, roles: ['admin'] },
+  { to: '/bookings', label: 'Bookings', icon: Ticket, roles: ['admin'] },
+  { to: '/check-ins', label: 'Live Check-ins', icon: Radio, roles: ['admin'] },
+  { to: '/payments', label: 'Payments', icon: CreditCard, roles: ['admin'] },
+  { to: '/coupons', label: 'Coupons', icon: Percent, roles: ['admin'] },
+  { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['admin'] },
+  { to: '/cms', label: 'CMS', icon: LayoutTemplate, roles: ['admin'] },
+  { to: '/media', label: 'Media', icon: Image, roles: ['admin'] },
+  { to: '/activity-logs', label: 'Activity Logs', icon: ScrollText, roles: ['admin'] },
+  { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
+  { to: '/profile', label: 'Profile', icon: UserCircle, roles: ['admin', 'organizer'] },
 ]
 
 interface SidebarProps {
@@ -54,6 +62,10 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: SidebarProps) {
+  const { isAdmin, profile } = useAuth()
+  const role = isAdmin ? 'admin' : profile?.role === 'organizer' ? 'organizer' : null
+  const items = nav.filter((item) => role && item.roles.includes(role))
+
   return (
     <>
       {mobileOpen && (
@@ -78,13 +90,15 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           {!collapsed && (
             <div className="min-w-0">
               <p className="font-display font-semibold truncate">Smart Event</p>
-              <p className="text-[11px] text-slate-500 truncate">Admin Console</p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {isAdmin ? 'Admin Console' : 'Organizer Console'}
+              </p>
             </div>
           )}
         </div>
 
         <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
-          {nav.map((item) => (
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

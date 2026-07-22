@@ -44,14 +44,29 @@ export function ScanPage() {
   const { data: events = [] } = useQuery({
     queryKey: ['scan-events', user?.id, isAdmin],
     queryFn: async () => {
-      let q = supabase
+      if (isAdmin) {
+        const { data, error: err } = await supabase
+          .from('events')
+          .select('id, title, starts_at, ends_at, status, organizer_id')
+          .neq('status', 'draft')
+          .neq('status', 'cancelled')
+          .order('starts_at', { ascending: false })
+        if (err) throw err
+        return data as Event[]
+      }
+
+      const { data: ids, error: idErr } = await supabase.rpc('my_managed_event_ids')
+      if (idErr) throw idErr
+      const eventIds = (ids as string[]) || []
+      if (!eventIds.length) return []
+
+      const { data, error: err } = await supabase
         .from('events')
         .select('id, title, starts_at, ends_at, status, organizer_id')
+        .in('id', eventIds)
         .neq('status', 'draft')
         .neq('status', 'cancelled')
         .order('starts_at', { ascending: false })
-      if (!isAdmin && user?.id) q = q.eq('organizer_id', user.id)
-      const { data, error: err } = await q
       if (err) throw err
       return data as Event[]
     },
@@ -158,12 +173,17 @@ export function ScanPage() {
           value={eventId}
           onChange={(e) => setEventId(e.target.value)}
           options={[
-            { value: '', label: isAdmin ? 'All events (admin)' : 'Select event…' },
+            { value: '', label: isAdmin ? 'All events (admin)' : 'Select your event…' },
             ...events.map((ev) => ({ value: ev.id, label: ev.title })),
           ]}
         />
         {!isAdmin && !eventId && (
-          <p className="mt-2 text-xs text-amber-600">Organizers must select an event before scanning.</p>
+          <p className="mt-2 text-xs text-amber-600">
+            Select one of your assigned events before scanning. You cannot scan tickets for other organizers&apos; events.
+          </p>
+        )}
+        {!isAdmin && events.length === 0 && (
+          <p className="mt-2 text-xs text-slate-500">No events are assigned to you yet.</p>
         )}
       </Card>
 

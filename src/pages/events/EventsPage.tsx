@@ -21,7 +21,7 @@ const emptyForm = {
   description: '',
   banner_url: '',
   category_id: '',
-  organizer_id: '',
+  organizer_ids: [] as string[],
   organizer_name: '',
   venue: '',
   address: '',
@@ -45,7 +45,7 @@ function toLocalInput(iso?: string | null) {
 }
 
 export function EventsPage() {
-  const { canWrite, user } = useAuth()
+  const { canWrite, user, isAdmin } = useAuth()
   const qc = useQueryClient()
   const table = useTableState()
   const [statusFilter, setStatusFilter] = useState('all')
@@ -58,17 +58,18 @@ export function EventsPage() {
   const [confirm, setConfirm] = useState<{ id: string; action: string } | null>(null)
 
   const { data: events = [], isLoading } = useQuery({
-    queryKey: ['events'],
+    queryKey: ['events', user?.id, isAdmin],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('events')
-        .select('*, category:categories(*), organizer:profiles!events_organizer_id_fkey(*)')
+        .select(
+          '*, category:categories(*), organizer:profiles!events_organizer_id_fkey(*), event_organizers(organizer_id, organizer:profiles!event_organizers_organizer_id_fkey(id, full_name, email, organization))',
+        )
         .order('created_at', { ascending: false })
       if (error) {
-        // Fallback without FK hint if relationship name differs
         const fallback = await supabase
           .from('events')
-          .select('*, category:categories(*)')
+          .select('*, category:categories(*), event_organizers(organizer_id)')
           .order('created_at', { ascending: false })
         if (fallback.error) throw fallback.error
         return fallback.data as Event[]
@@ -87,6 +88,7 @@ export function EventsPage() {
 
   const { data: organizers = [] } = useQuery({
     queryKey: ['organizer-profiles'],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data } = await supabase
         .from('profiles')
@@ -124,14 +126,25 @@ export function EventsPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const organizer = organizers.find((o) => o.id === form.organizer_id)
+      const selectedIds = isAdmin
+        ? form.organizer_ids
+        : form.organizer_ids.length
+          ? form.organizer_ids
+          : user?.id
+            ? [user.id]
+            : []
+      const primaryId = selectedIds[0] || user?.id || null
+      const primary = organizers.find((o) => o.id === primaryId)
+      const names = selectedIds
+        .map((id) => organizers.find((o) => o.id === id)?.full_name || organizers.find((o) => o.id === id)?.organization)
+        .filter(Boolean)
       const payload = {
         title: form.title.trim(),
         description: form.description,
         banner_url: form.banner_url || null,
         category_id: form.category_id || null,
-        organizer_id: form.organizer_id || user?.id || null,
-        organizer_name: form.organizer_name || organizer?.full_name || organizer?.organization || null,
+        organizer_id: primaryId,
+        organizer_name: form.organizer_name || names.join(', ') || primary?.full_name || null,
         venue: form.venue,
         address: form.address || null,
         city: form.city || null,
@@ -145,15 +158,32 @@ export function EventsPage() {
         is_popular: form.is_popular,
       }
 
+      let eventId = editing?.id
+
       if (editing) {
         const { error } = await supabase.from('events').update(payload).eq('id', editing.id)
         if (error) throw error
         await logActivity('event_updated', 'event', editing.id, { title: form.title })
       } else {
         const slug = `${slugify(form.title)}-${Date.now().toString(36)}`
-        const { error } = await supabase.from('events').insert({ ...payload, slug, seats_taken: 0 })
+        const { data, error } = await supabase
+          .from('events')
+          .insert({ ...payload, slug, seats_taken: 0 })
+          .select('id')
+          .single()
         if (error) throw error
-        await logActivity('event_created', 'event', undefined, { title: form.title })
+        eventId = data.id
+        await logActivity('event_created', 'event', eventId, { title: form.title })
+      }
+
+      if (eventId && isAdmin) {
+        await supabase.from('event_organizers').delete().eq('event_id', eventId)
+        if (selectedIds.length) {
+          const { error: linkError } = await supabase.from('event_organizers').insert(
+            selectedIds.map((organizer_id) => ({ event_id: eventId!, organizer_id })),
+          )
+          if (linkError) throw linkError
+        }
       }
     },
     onSuccess: () => {
@@ -236,13 +266,16 @@ export function EventsPage() {
   })
 
   function openEdit(event: Event) {
+    const assigned =
+      event.event_organizers?.map((eo) => eo.organizer_id).filter(Boolean) ??
+      (event.organizer_id ? [event.organizer_id] : [])
     setEditing(event)
     setForm({
       title: event.title,
       description: event.description ?? '',
       banner_url: event.banner_url ?? '',
       category_id: event.category_id ?? '',
-      organizer_id: event.organizer_id ?? '',
+      organizer_ids: assigned,
       organizer_name: event.organizer_name ?? '',
       venue: event.venue,
       address: event.address ?? '',
@@ -274,8 +307,15 @@ export function EventsPage() {
       { key: 'category', header: 'Category', render: (e) => e.category?.name ?? '—' },
       {
         key: 'organizer',
-        header: 'Organizer',
-        render: (e) => e.organizer_name || e.organizer?.full_name || '—',
+        header: 'Organizers',
+        render: (e) => {
+          const names =
+            e.event_organizers
+              ?.map((eo) => eo.organizer?.full_name || eo.organizer?.organization)
+              .filter(Boolean) ?? []
+          if (names.length) return names.join(', ')
+          return e.organizer_name || e.organizer?.full_name || '—'
+        },
       },
       {
         key: 'seats',
@@ -339,9 +379,13 @@ export function EventsPage() {
     <div>
       <PageHeader
         title="Events"
-        description="Manage the shared events table used by the public website."
+        description={
+          isAdmin
+            ? 'Create events and assign one or more organizers.'
+            : 'Events assigned to you. Manage ticket types and details for these events only.'
+        }
         actions={
-          canWrite ? (
+          canWrite && isAdmin ? (
             <Button
               onClick={() => {
                 setEditing(null)
@@ -406,15 +450,46 @@ export function EventsPage() {
             onChange={(e) => setForm({ ...form, category_id: e.target.value })}
             options={[{ value: '', label: 'Select category' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
           />
-          <Select
-            label="Organizer (profile)"
-            value={form.organizer_id}
-            onChange={(e) => setForm({ ...form, organizer_id: e.target.value })}
-            options={[
-              { value: '', label: 'Select organizer' },
-              ...organizers.map((o) => ({ value: o.id, label: o.full_name || o.email })),
-            ]}
-          />
+          {isAdmin ? (
+            <div className="space-y-1.5">
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                Organizers (multi-select)
+              </span>
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 p-2 space-y-1">
+                {organizers.map((o) => {
+                  const checked = form.organizer_ids.includes(o.id)
+                  return (
+                    <label
+                      key={o.id}
+                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-white/5"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setForm((prev) => ({
+                            ...prev,
+                            organizer_ids: checked
+                              ? prev.organizer_ids.filter((id) => id !== o.id)
+                              : [...prev.organizer_ids, o.id],
+                          }))
+                        }}
+                      />
+                      <span className="truncate">{o.full_name || o.email}</span>
+                    </label>
+                  )
+                })}
+                {!organizers.length && (
+                  <p className="px-2 py-1 text-xs text-slate-500">No organizer profiles found.</p>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">
+                Each selected organizer can manage and scan this event only.
+              </p>
+            </div>
+          ) : (
+            <Input label="Organizer" value="You (assigned organizer)" disabled />
+          )}
           <Input label="Organizer display name" value={form.organizer_name} onChange={(e) => setForm({ ...form, organizer_name: e.target.value })} />
           <Input label="Starts at" type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
           <Input label="Ends at" type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} />
