@@ -9,6 +9,7 @@ import { Badge, Card, PageHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { Modal } from '@/components/ui/Modal'
 import type { CheckInResult, Event } from '@/types/database'
 
 function extractToken(raw: string) {
@@ -218,7 +219,7 @@ export function ScanPage() {
         </Card>
       )}
 
-      {error && (
+      {error && !display && (
         <Card className="mb-4 border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/50 dark:bg-rose-950/30">
           <div className="flex items-start gap-3 text-rose-700 dark:text-rose-300">
             <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
@@ -230,99 +231,114 @@ export function ScanPage() {
         </Card>
       )}
 
-      {display && (
-        <Card
-          className={`mb-4 p-5 ring-1 ${
-            confirmed
-              ? 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800'
-              : display.already_checked_in
-                ? 'bg-amber-50 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-800'
-                : 'bg-sky-50 ring-sky-200 dark:bg-sky-950/30 dark:ring-sky-800'
-          }`}
-        >
-          <div className="flex items-center gap-2 mb-4">
-            {confirmed ? (
-              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
-            ) : display.already_checked_in ? (
-              <AlertCircle className="h-6 w-6 text-amber-600" />
-            ) : (
-              <AlertCircle className="h-6 w-6 text-sky-600" />
-            )}
-            <p className="text-lg font-semibold">
-              {confirmed
-                ? 'Checked In'
+      <Modal
+        open={!!display}
+        onClose={clearPreview}
+        title={
+          confirmed
+            ? 'Checked In'
+            : display?.already_checked_in
+              ? 'Already Checked In'
+              : 'Verify attendee'
+        }
+        size="md"
+        footer={
+          display ? (
+            <>
+              <Button variant="outline" disabled={confirming} onClick={clearPreview}>
+                Cancel
+              </Button>
+              <Button
+                loading={confirming}
+                disabled={!canConfirm || confirming}
+                onClick={() => void confirmCheckIn()}
+              >
+                Confirm Check-in
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {display && (
+          <div
+            className={`-mx-1 rounded-xl p-4 ring-1 ${
+              confirmed
+                ? 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800'
                 : display.already_checked_in
-                  ? 'Already Checked In'
-                  : 'Verify attendee'}
-            </p>
-            <Badge status={display.status === 'used' ? 'used' : display.status}>
-              {ticketStatusLabel(display.status)}
-            </Badge>
-          </div>
+                  ? 'bg-amber-50 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-800'
+                  : 'bg-sky-50 ring-sky-200 dark:bg-sky-950/30 dark:ring-sky-800'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-4">
+              {confirmed ? (
+                <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+              ) : display.already_checked_in ? (
+                <AlertCircle className="h-6 w-6 text-amber-600" />
+              ) : (
+                <AlertCircle className="h-6 w-6 text-sky-600" />
+              )}
+              <p className="text-lg font-semibold">
+                {confirmed
+                  ? 'Checked In'
+                  : display.already_checked_in
+                    ? 'Already Checked In'
+                    : 'Verify attendee'}
+              </p>
+              <Badge status={display.status === 'used' ? 'used' : display.status}>
+                {ticketStatusLabel(display.status)}
+              </Badge>
+            </div>
 
-          <dl className="grid gap-3 sm:grid-cols-2 text-sm">
-            <div>
-              <dt className="text-slate-500">Name</dt>
-              <dd className="font-medium">{display.attendee_name}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Event</dt>
-              <dd className="font-medium">{display.event_title}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Ticket type</dt>
-              <dd>{display.ticket_type || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Booking ID</dt>
-              <dd className="font-mono text-xs">{display.booking_number || display.booking_id || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Ticket #</dt>
-              <dd className="font-mono text-xs">{display.ticket_number}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Ticket status</dt>
-              <dd>{ticketStatusLabel(display.status)}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-slate-500">Check-in details</dt>
-              <dd>
-                {display.checked_in_at
-                  ? `Previously checked in ${formatDateTime(display.checked_in_at)}`
-                  : confirmed
-                    ? `Checked in ${formatDateTime(confirmed.checked_in_at || new Date().toISOString())}`
-                    : 'Not checked in yet — confirm below to grant entry'}
-              </dd>
-            </div>
-          </dl>
+            <dl className="grid gap-3 sm:grid-cols-2 text-sm">
+              <div>
+                <dt className="text-slate-500">Name</dt>
+                <dd className="font-medium">{display.attendee_name}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Event</dt>
+                <dd className="font-medium">{display.event_title}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Ticket type</dt>
+                <dd>{display.ticket_type || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Booking ID</dt>
+                <dd className="font-mono text-xs">
+                  {display.booking_number || display.booking_id || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Ticket #</dt>
+                <dd className="font-mono text-xs">{display.ticket_number}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Ticket status</dt>
+                <dd>{ticketStatusLabel(display.status)}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Check-in details</dt>
+                <dd>
+                  {display.checked_in_at
+                    ? `Previously checked in ${formatDateTime(display.checked_in_at)}`
+                    : confirmed
+                      ? `Checked in ${formatDateTime(confirmed.checked_in_at || new Date().toISOString())}`
+                      : 'Not checked in yet — confirm below to grant entry'}
+                </dd>
+              </div>
+            </dl>
 
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <Button
-              className="sm:flex-1"
-              size="lg"
-              loading={confirming}
-              disabled={!canConfirm || confirming}
-              onClick={() => void confirmCheckIn()}
-            >
-              Confirm Check-in
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={confirming}
-              onClick={clearPreview}
-            >
-              Cancel
-            </Button>
+            {error && (
+              <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>
+            )}
+            {display.already_checked_in && !confirmed && (
+              <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
+                This ticket was already used. Confirm Check-in is disabled.
+              </p>
+            )}
           </div>
-          {display.already_checked_in && !confirmed && (
-            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-              This ticket was already used. Confirm Check-in is disabled.
-            </p>
-          )}
-        </Card>
-      )}
+        )}
+      </Modal>
     </div>
   )
 }
