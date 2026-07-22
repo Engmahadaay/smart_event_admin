@@ -1,0 +1,256 @@
+import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Html5Qrcode } from 'html5-qrcode'
+import { AlertCircle, Camera, CheckCircle2, Keyboard, XCircle } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
+import { formatDateTime } from '@/lib/utils'
+import { Badge, Card, PageHeader } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import type { CheckInResult, Event } from '@/types/database'
+
+function extractToken(raw: string) {
+  const text = (raw || '').trim()
+  try {
+    const parsed = JSON.parse(text) as { token?: string }
+    if (parsed.token) return parsed.token
+  } catch {
+    /* plain token */
+  }
+  return text
+}
+
+export function ScanPage() {
+  const { isAdmin, user } = useAuth()
+  const [mode, setMode] = useState<'camera' | 'manual'>('camera')
+  const [eventId, setEventId] = useState('')
+  const [manual, setManual] = useState('')
+  const [result, setResult] = useState<CheckInResult | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const scannerRef = useRef<Html5Qrcode | null>(null)
+  const lastScan = useRef('')
+  const eventIdRef = useRef(eventId)
+  const busyRef = useRef(busy)
+
+  eventIdRef.current = eventId
+  busyRef.current = busy
+
+  const { data: events = [] } = useQuery({
+    queryKey: ['scan-events', user?.id, isAdmin],
+    queryFn: async () => {
+      let q = supabase
+        .from('events')
+        .select('id, title, starts_at, ends_at, status, organizer_id')
+        .neq('status', 'draft')
+        .neq('status', 'cancelled')
+        .order('starts_at', { ascending: false })
+      if (!isAdmin && user?.id) q = q.eq('organizer_id', user.id)
+      const { data, error: err } = await q
+      if (err) throw err
+      return data as Event[]
+    },
+  })
+
+  async function processToken(raw: string) {
+    const token = extractToken(raw)
+    if (!token || busyRef.current) return
+    if (!isAdmin && !eventIdRef.current) {
+      setError('Select an event before scanning')
+      return
+    }
+    if (token === lastScan.current) return
+    lastScan.current = token
+    setBusy(true)
+    setError('')
+    setResult(null)
+
+    const { data, error: err } = await supabase.rpc('check_in_by_qr', {
+      p_qr_token: token,
+      p_method: mode === 'camera' ? 'qr' : 'manual',
+      p_event_id: eventIdRef.current || null,
+    })
+
+    if (err) {
+      setError(err.message)
+      lastScan.current = ''
+    } else {
+      setResult(data as CheckInResult)
+    }
+    setBusy(false)
+    setTimeout(() => {
+      lastScan.current = ''
+    }, 4000)
+  }
+
+  useEffect(() => {
+    if (mode !== 'camera') return undefined
+
+    const elId = 'admin-qr-reader'
+    const scanner = new Html5Qrcode(elId)
+    scannerRef.current = scanner
+
+    scanner
+      .start(
+        { facingMode: 'environment' },
+        { fps: 8, qrbox: { width: 240, height: 240 } },
+        (decoded) => {
+          void processToken(decoded)
+        },
+        () => {},
+      )
+      .catch(() => setError('Camera permission denied or unavailable. Use manual entry.'))
+
+    return () => {
+      if (scannerRef.current?.isScanning) {
+        scannerRef.current.stop().catch(() => {})
+      }
+      scannerRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode])
+
+  const outcome =
+    error
+      ? 'error'
+      : result?.already_checked_in
+        ? 'already'
+        : result?.ok
+          ? 'success'
+          : null
+
+  return (
+    <div>
+      <PageHeader
+        title="QR Scanner"
+        description="Scan tickets at the gate. Valid unused tickets are marked Checked In instantly."
+      />
+
+      <Card className="p-4 mb-4">
+        <Select
+          label="Event"
+          value={eventId}
+          onChange={(e) => setEventId(e.target.value)}
+          options={[
+            { value: '', label: isAdmin ? 'All events (admin)' : 'Select event…' },
+            ...events.map((ev) => ({ value: ev.id, label: ev.title })),
+          ]}
+        />
+        {!isAdmin && !eventId && (
+          <p className="mt-2 text-xs text-amber-600">Organizers must select an event before scanning.</p>
+        )}
+      </Card>
+
+      <div className="mb-4 flex gap-2">
+        <Button
+          variant={mode === 'camera' ? 'primary' : 'outline'}
+          size="sm"
+          onClick={() => {
+            setMode('camera')
+            setError('')
+          }}
+        >
+          <Camera className="h-4 w-4" /> Camera
+        </Button>
+        <Button
+          variant={mode === 'manual' ? 'primary' : 'outline'}
+          size="sm"
+          onClick={() => setMode('manual')}
+        >
+          <Keyboard className="h-4 w-4" /> Manual
+        </Button>
+      </div>
+
+      {mode === 'camera' && (
+        <Card className="mb-4 overflow-hidden bg-slate-950 p-0">
+          <div id="admin-qr-reader" className="w-full overflow-hidden" />
+        </Card>
+      )}
+
+      {mode === 'manual' && (
+        <Card className="mb-4 p-4">
+          <form
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void processToken(manual)
+            }}
+          >
+            <Input
+              label="QR token"
+              value={manual}
+              onChange={(e) => setManual(e.target.value)}
+              placeholder="Paste QR token or ticket JSON"
+              className="flex-1 font-mono text-sm"
+            />
+            <Button type="submit" loading={busy}>
+              Check in
+            </Button>
+          </form>
+        </Card>
+      )}
+
+      {outcome === 'error' && (
+        <Card className="mb-4 border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/50 dark:bg-rose-950/30">
+          <div className="flex items-start gap-3 text-rose-700 dark:text-rose-300">
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="font-semibold">Rejected</p>
+              <p className="text-sm mt-1">{error}</p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {result && outcome !== 'error' && (
+        <Card
+          className={`mb-4 p-5 ring-1 ${
+            outcome === 'already'
+              ? 'bg-amber-50 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-800'
+              : 'bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-4">
+            {outcome === 'already' ? (
+              <AlertCircle className="h-6 w-6 text-amber-600" />
+            ) : (
+              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+            )}
+            <p className="text-lg font-semibold">
+              {outcome === 'already' ? 'Already Checked In' : 'Checked In'}
+            </p>
+            <Badge status={result.status === 'used' ? 'used' : result.status} />
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-2 text-sm">
+            <div>
+              <dt className="text-slate-500">Attendee</dt>
+              <dd className="font-medium">{result.attendee_name}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Event</dt>
+              <dd className="font-medium">{result.event_title}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Ticket type</dt>
+              <dd>{result.ticket_type || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Ticket #</dt>
+              <dd className="font-mono text-xs">{result.ticket_number}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Booking ID</dt>
+              <dd className="font-mono text-xs">{result.booking_number || result.booking_id || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Checked in at</dt>
+              <dd>{result.checked_in_at ? formatDateTime(result.checked_in_at) : '—'}</dd>
+            </div>
+          </dl>
+        </Card>
+      )}
+    </div>
+  )
+}

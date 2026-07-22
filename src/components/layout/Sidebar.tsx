@@ -19,6 +19,8 @@ import {
   ChevronLeft,
   ChevronRight,
   QrCode,
+  ScanLine,
+  Radio,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +32,8 @@ const nav = [
   { to: '/users', label: 'Users', icon: Users },
   { to: '/bookings', label: 'Bookings', icon: Ticket },
   { to: '/tickets', label: 'Tickets', icon: QrCode },
+  { to: '/scan', label: 'QR Scanner', icon: ScanLine },
+  { to: '/check-ins', label: 'Live Check-ins', icon: Radio },
   { to: '/payments', label: 'Payments', icon: CreditCard },
   { to: '/coupons', label: 'Coupons', icon: Percent },
   { to: '/reports', label: 'Reports', icon: BarChart3 },

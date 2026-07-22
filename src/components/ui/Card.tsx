@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn, statusColor } from '@/lib/utils'
+import { cn, statusColor, ticketStatusLabel } from '@/lib/utils'
 
 export function Card({
   children,
@@ -53,7 +53,7 @@ export function StatCard({
 export function Badge({ status, children }: { status: string; children?: ReactNode }) {
   const label =
     children ??
-    (status === 'pay_at_venue' ? 'pay at location' : status.replace(/_/g, ' '))
+    (status === 'pay_at_venue' ? 'pay at location' : ticketStatusLabel(status))
 
   return (
     <span

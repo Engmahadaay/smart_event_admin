@@ -62,6 +62,12 @@ export function toCsv(rows: Record<string, unknown>[]) {
   return lines.join('\n')
 }
 
+/** Display label for ticket status (DB keeps `used`) */
+export function ticketStatusLabel(status: string) {
+  if (status === 'used') return 'Checked In'
+  return status.replace(/_/g, ' ')
+}
+
 export function statusColor(status: string) {
   const map: Record<string, string> = {
     active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',

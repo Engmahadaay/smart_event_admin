@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Ban, Download, Eye } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '@/lib/supabase'
 import { logActivity } from '@/lib/activity'
 import { downloadBlob, formatCurrency, formatDateTime } from '@/lib/utils'
@@ -35,6 +36,18 @@ export function TicketsPage() {
     },
   })
 
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-tickets-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
+        void qc.invalidateQueries({ queryKey: ['tickets'] })
+      })
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [qc])
+
   const filtered = useFilteredSorted(
     data.filter((t) => statusFilter === 'all' || t.status === statusFilter),
     table.search,
@@ -50,14 +63,25 @@ export function TicketsPage() {
 
   const cancelMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('tickets').update({ status: 'cancelled' }).eq('id', id)
-      if (error) throw error
+      const { error } = await supabase.rpc('invalidate_ticket', { p_ticket_id: id })
+      if (error) {
+        if (/Could not find the function|PGRST202|schema cache/i.test(error.message)) {
+          const { error: updateError } = await supabase
+            .from('tickets')
+            .update({ status: 'cancelled' })
+            .eq('id', id)
+          if (updateError) throw updateError
+        } else {
+          throw error
+        }
+      }
       await logActivity('ticket_cancelled', 'ticket', id)
     },
     onSuccess: () => {
-      toast.success('Ticket cancelled')
+      toast.success('Ticket invalidated')
       qc.invalidateQueries({ queryKey: ['tickets'] })
       setCancelId(null)
+      setDetail(null)
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -76,8 +100,11 @@ export function TicketsPage() {
       `When: ${event?.starts_at || '—'}`,
       `Location: ${event?.venue || '—'}`,
       `QR: ${t.qr_token}`,
-      `Status: ${t.status}`,
-    ].join('\n')
+      `Status: ${t.status === 'used' ? 'Checked In' : t.status}`,
+      t.checked_in_at ? `Checked in: ${t.checked_in_at}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
     downloadBlob(content, `${t.ticket_number}.txt`, 'text/plain')
   }
 
@@ -103,12 +130,21 @@ export function TicketsPage() {
       { key: 'price', header: 'Price', render: (t) => formatCurrency(Number(t.unit_price)) },
       { key: 'status', header: 'Status', render: (t) => <Badge status={t.status} /> },
       {
+        key: 'checked_in',
+        header: 'Checked in',
+        render: (t) => (t.checked_in_at ? formatDateTime(t.checked_in_at) : '—'),
+      },
+      {
         key: 'actions',
         header: 'Actions',
         render: (t) => (
           <div className="flex gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setDetail(t)}><Eye className="h-3.5 w-3.5" /></Button>
-            <Button variant="ghost" size="sm" onClick={() => downloadTicket(t)}><Download className="h-3.5 w-3.5" /></Button>
+            <Button variant="ghost" size="sm" onClick={() => setDetail(t)}>
+              <Eye className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => downloadTicket(t)}>
+              <Download className="h-3.5 w-3.5" />
+            </Button>
             {canWrite && t.status !== 'cancelled' && (
               <Button variant="ghost" size="sm" onClick={() => setCancelId(t.id)}>
                 <Ban className="h-3.5 w-3.5 text-orange-500" />
@@ -121,19 +157,34 @@ export function TicketsPage() {
     [canWrite],
   )
 
+  const qrPayload = detail
+    ? JSON.stringify({
+        token: detail.qr_token,
+        ticket: detail.ticket_number,
+        event: detail.event_id,
+      })
+    : ''
+
   return (
     <div>
-      <PageHeader title="Tickets" description="Shared tickets table — QR tickets issued by the website." />
+      <PageHeader
+        title="Tickets"
+        description="QR tickets issued on booking. Status syncs live with gate check-ins."
+      />
 
       <Card className="p-4 mb-4 flex flex-col gap-3 sm:flex-row">
-        <SearchBar value={table.search} onChange={table.setSearch} placeholder="Search ticket #, attendee, event..." />
+        <SearchBar
+          value={table.search}
+          onChange={table.setSearch}
+          placeholder="Search ticket #, attendee, event..."
+        />
         <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           options={[
             { value: 'all', label: 'All statuses' },
             { value: 'valid', label: 'Valid' },
-            { value: 'used', label: 'Used' },
+            { value: 'used', label: 'Checked In' },
             { value: 'cancelled', label: 'Cancelled' },
           ]}
           className="sm:w-48"
@@ -143,29 +194,75 @@ export function TicketsPage() {
       <Card>
         <DataTable columns={columns} data={rows} rowKey={(t) => t.id} loading={isLoading} />
         <div className="px-4 pb-4">
-          <Pagination page={table.page} pageSize={table.pageSize} total={total} onPageChange={table.setPage} />
+          <Pagination
+            page={table.page}
+            pageSize={table.pageSize}
+            total={total}
+            onPageChange={table.setPage}
+          />
         </div>
       </Card>
 
-      <Modal open={!!detail} onClose={() => setDetail(null)} title="Ticket Details">
+      <Modal open={!!detail} onClose={() => setDetail(null)} title="Ticket Details" size="lg">
         {detail && (
-          <div className="grid sm:grid-cols-2 gap-3 text-sm">
-            <div><p className="text-slate-500">Ticket #</p><p className="font-mono">{detail.ticket_number}</p></div>
-            <div><p className="text-slate-500">QR Token</p><p className="font-mono text-xs break-all">{detail.qr_token}</p></div>
-            <div><p className="text-slate-500">Attendee</p><p>{detail.attendee_name}</p></div>
-            <div><p className="text-slate-500">Type</p><p>{detail.ticket_type_name}</p></div>
-            <div><p className="text-slate-500">Seat</p><p>{detail.seat_number || '—'}</p></div>
-            <div><p className="text-slate-500">Status</p><Badge status={detail.status} /></div>
-            <div><p className="text-slate-500">Booking</p><p>{(detail.booking as { booking_number?: string } | null)?.booking_number || '—'}</p></div>
-            <div><p className="text-slate-500">Event</p><p>{(detail.event as { title?: string } | null)?.title || '—'}</p></div>
+          <div className="grid gap-6 sm:grid-cols-[1fr_auto]">
+            <div className="grid sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-slate-500">Ticket #</p>
+                <p className="font-mono">{detail.ticket_number}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Status</p>
+                <Badge status={detail.status} />
+              </div>
+              <div>
+                <p className="text-slate-500">Attendee</p>
+                <p>{detail.attendee_name}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Type</p>
+                <p>{detail.ticket_type_name}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Seat</p>
+                <p>{detail.seat_number || '—'}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Booking</p>
+                <p>
+                  {(detail.booking as { booking_number?: string } | null)?.booking_number || '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-500">Event</p>
+                <p>{(detail.event as { title?: string } | null)?.title || '—'}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Checked in</p>
+                <p>{detail.checked_in_at ? formatDateTime(detail.checked_in_at) : '—'}</p>
+              </div>
+              {canWrite && detail.status !== 'cancelled' && (
+                <div className="sm:col-span-2 pt-2">
+                  <Button variant="danger" size="sm" onClick={() => setCancelId(detail.id)}>
+                    <Ban className="h-3.5 w-3.5" /> Invalidate ticket
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-slate-100 dark:border-white/5 p-4">
+              <QRCodeSVG value={qrPayload} size={160} level="M" includeMargin />
+              <p className="text-xs text-slate-500 font-mono max-w-[10rem] break-all text-center">
+                {detail.qr_token.slice(0, 16)}…
+              </p>
+            </div>
           </div>
         )}
       </Modal>
 
       <ConfirmDialog
         open={!!cancelId}
-        title="Cancel ticket?"
-        message="Marks the ticket as cancelled in the shared tickets table."
+        title="Invalidate ticket?"
+        message="Marks the ticket as cancelled. It can no longer be checked in at the gate."
         danger
         loading={cancelMutation.isPending}
         onCancel={() => setCancelId(null)}

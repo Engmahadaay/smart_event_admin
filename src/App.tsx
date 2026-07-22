@@ -23,6 +23,8 @@ import { MediaPage } from '@/pages/media/MediaPage'
 import { SettingsPage } from '@/pages/settings/SettingsPage'
 import { ProfilePage } from '@/pages/profile/ProfilePage'
 import { ActivityLogsPage } from '@/pages/activity-logs/ActivityLogsPage'
+import { ScanPage } from '@/pages/scan/ScanPage'
+import { LiveCheckInPage } from '@/pages/scan/LiveCheckInPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +56,8 @@ export default function App() {
                   <Route path="users" element={<UsersPage />} />
                   <Route path="bookings" element={<BookingsPage />} />
                   <Route path="tickets" element={<TicketsPage />} />
+                  <Route path="scan" element={<ScanPage />} />
+                  <Route path="check-ins" element={<LiveCheckInPage />} />
                   <Route path="payments" element={<PaymentsPage />} />
                   <Route path="coupons" element={<CouponsPage />} />
                   <Route path="reports" element={<ReportsPage />} />

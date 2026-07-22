@@ -109,9 +109,27 @@ export interface Ticket {
   attendee_name: string
   seat_number: string | null
   status: TicketStatus
+  checked_in_at: string | null
   created_at: string
   event?: Event | null
   booking?: Booking | null
+}
+
+export interface CheckInResult {
+  ok: boolean
+  already_checked_in: boolean
+  ticket_id: string | null
+  booking_id: string | null
+  booking_number: string
+  ticket_number: string
+  attendee_name: string
+  seat_number: string | null
+  event_title: string
+  event_id: string
+  ticket_type: string | null
+  status: string
+  checked_in_at: string | null
+  message?: string
 }
 
 export interface Registration {
