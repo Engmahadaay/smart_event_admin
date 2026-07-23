@@ -134,10 +134,10 @@ export function MediaPage() {
       )}
 
       {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <button type="button" className="absolute inset-0 bg-slate-950/60" onClick={() => setPreview(null)} />
-          <Card className="relative max-w-3xl w-full p-4 page-enter">
-            <h3 className="font-semibold mb-3">{preview.name}</h3>
+          <Card className="relative max-w-3xl w-full rounded-t-2xl sm:rounded-2xl p-4 page-enter safe-pb max-h-[92dvh] overflow-y-auto">
+            <h3 className="font-semibold mb-3 truncate pr-8">{preview.name}</h3>
             <img src={preview.url} alt={preview.name} className="max-h-[70vh] w-full object-contain rounded-xl" />
           </Card>
         </div>

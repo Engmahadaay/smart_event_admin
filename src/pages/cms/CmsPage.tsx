@@ -167,30 +167,32 @@ export function CmsPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <Card className="p-2 h-fit">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`w-full text-left rounded-xl px-3 py-2.5 text-sm transition ${
-                tab === t.id
-                  ? 'bg-brand-50 text-brand-800 dark:bg-brand-900/30 dark:text-brand-200'
-                  : 'hover:bg-slate-50 dark:hover:bg-white/5'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <Card className="p-2 h-fit overflow-x-auto">
+          <div className="flex lg:flex-col gap-1">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`shrink-0 whitespace-nowrap text-left rounded-xl px-3 py-2.5 text-sm transition touch-target lg:min-h-0 lg:w-full ${
+                  tab === t.id
+                    ? 'bg-brand-50 text-brand-800 dark:bg-brand-900/30 dark:text-brand-200'
+                    : 'hover:bg-slate-50 dark:hover:bg-white/5'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5 min-w-0">
           {tab === 'faqs' ? (
             <div>
-              <div className="flex justify-between mb-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center mb-4">
                 <h3 className="font-display font-semibold">FAQs</h3>
                 {canWrite && (
-                  <Button size="sm" onClick={() => setFaqOpen(true)}>
+                  <Button size="sm" className="w-full sm:w-auto" onClick={() => setFaqOpen(true)}>
                     <Plus className="h-4 w-4" /> Add FAQ
                   </Button>
                 )}
@@ -223,10 +225,10 @@ export function CmsPage() {
             </div>
           ) : tab === 'sponsors' ? (
             <div>
-              <div className="flex justify-between mb-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center mb-4">
                 <h3 className="font-display font-semibold">Sponsors</h3>
                 {canWrite && (
-                  <Button size="sm" onClick={() => setSponsorOpen(true)}>
+                  <Button size="sm" className="w-full sm:w-auto" onClick={() => setSponsorOpen(true)}>
                     <Plus className="h-4 w-4" /> Add Sponsor
                   </Button>
                 )}

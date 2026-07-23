@@ -159,17 +159,19 @@ export function ReportsPage() {
         <Card className="p-4"><p className="text-sm text-slate-500">Revenue</p><p className="text-2xl font-semibold font-display">{summary.revenue ? formatCurrency(summary.revenue) : '—'}</p></Card>
       </div>
 
-      <Card className="overflow-x-auto">
+      <Card className="min-w-0 overflow-x-auto overscroll-x-contain">
         {isLoading ? (
           <div className="p-8 text-sm text-slate-500">Loading report…</div>
         ) : data.length === 0 ? (
           <div className="p-8 text-sm text-slate-500">No data for this report.</div>
         ) : (
-          <table className="w-full text-sm text-left">
+          <table className="w-full min-w-[560px] text-sm text-left">
             <thead>
               <tr className="border-b border-slate-100 dark:border-white/5 text-slate-500">
                 {Object.keys(data[0] as object).map((k) => (
-                  <th key={k} className="px-4 py-3 font-medium whitespace-nowrap capitalize">{k.replace(/_/g, ' ')}</th>
+                  <th key={k} className="px-3 sm:px-4 py-3 font-medium whitespace-nowrap capitalize">
+                    {k.replace(/_/g, ' ')}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -177,7 +179,7 @@ export function ReportsPage() {
               {data.slice(0, 100).map((row, i) => (
                 <tr key={i} className="border-b border-slate-50 dark:border-white/[0.03]">
                   {Object.values(row as object).map((v, j) => (
-                    <td key={j} className="px-4 py-2.5 whitespace-nowrap">{String(v ?? '—')}</td>
+                    <td key={j} className="px-3 sm:px-4 py-2.5 whitespace-nowrap">{String(v ?? '—')}</td>
                   ))}
                 </tr>
               ))}

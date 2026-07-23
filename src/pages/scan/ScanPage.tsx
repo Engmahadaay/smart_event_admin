@@ -187,10 +187,11 @@ export function ScanPage() {
         )}
       </Card>
 
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         <Button
           variant={mode === 'camera' ? 'primary' : 'outline'}
           size="sm"
+          className="touch-target flex-1 sm:flex-none"
           onClick={() => {
             setMode('camera')
             clearPreview()
@@ -201,6 +202,7 @@ export function ScanPage() {
         <Button
           variant={mode === 'manual' ? 'primary' : 'outline'}
           size="sm"
+          className="touch-target flex-1 sm:flex-none"
           onClick={() => {
             setMode('manual')
             clearPreview()

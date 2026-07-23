@@ -21,9 +21,11 @@ import {
   QrCode,
   ScanLine,
   Radio,
+  X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/contexts/AuthContext'
+import { Button } from '@/components/ui/Button'
 
 type NavItem = {
   to: string
@@ -71,33 +73,41 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
       {mobileOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[2px] lg:hidden"
           onClick={onMobileClose}
-          aria-label="Close sidebar"
+          aria-label="Close menu"
         />
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200/80 dark:border-white/5 bg-white dark:bg-surface-900 transition-all duration-300',
-          collapsed ? 'w-[76px]' : 'w-64',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-slate-200/80 dark:border-white/5 bg-white dark:bg-surface-900 transition-transform duration-300 ease-out lg:transition-[width,transform]',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full',
+          'lg:translate-x-0',
+          collapsed ? 'lg:w-[76px]' : 'lg:w-64',
         )}
       >
-        <div className="flex h-16 items-center gap-3 px-4 border-b border-slate-100 dark:border-white/5">
+        <div className="flex h-14 sm:h-16 items-center gap-3 px-3 sm:px-4 border-b border-slate-100 dark:border-white/5">
           <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center font-display font-bold shadow-lg shadow-brand-600/25">
             S
           </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <p className="font-display font-semibold truncate">Smart Event</p>
-              <p className="text-[11px] text-slate-500 truncate">
-                {isAdmin ? 'Admin Console' : 'Organizer Console'}
-              </p>
-            </div>
-          )}
+          <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
+            <p className="font-display font-semibold truncate text-sm sm:text-base">Smart Event</p>
+            <p className="text-[11px] text-slate-500 truncate">
+              {isAdmin ? 'Admin Console' : 'Organizer Console'}
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="lg:hidden touch-target shrink-0"
+            onClick={onMobileClose}
+            aria-label="Close sidebar"
+          >
+            <X className="h-5 w-5" />
+          </Button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto overscroll-contain py-3 px-2 space-y-0.5 safe-pb">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -106,17 +116,17 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
               onClick={onMobileClose}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                  'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-brand-50 text-brand-800 dark:bg-brand-900/30 dark:text-brand-200'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-slate-100',
-                  collapsed && 'justify-center px-2',
+                  collapsed && 'lg:justify-center lg:px-2',
                 )
               }
               title={collapsed ? item.label : undefined}
             >
-              <item.icon className="shrink-0 h-[18px] w-[18px]" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              <item.icon className="shrink-0 h-5 w-5" />
+              <span className={cn('truncate', collapsed && 'lg:hidden')}>{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -124,7 +134,8 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         <button
           type="button"
           onClick={onToggle}
-          className="hidden lg:flex m-2 items-center justify-center h-9 rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-50 dark:hover:bg-white/5"
+          className="hidden lg:flex m-2 items-center justify-center h-10 rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-50 dark:hover:bg-white/5"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>

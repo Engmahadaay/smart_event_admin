@@ -183,12 +183,12 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-3">
-        <Card className="p-5 xl:col-span-2">
-          <h3 className="font-display font-semibold mb-4">Monthly Ticket Sales & Revenue</h3>
-          <div className="h-72">
+      <div className="mt-4 sm:mt-6 grid gap-3 sm:gap-4 xl:grid-cols-3">
+        <Card className="p-4 sm:p-5 xl:col-span-2 min-w-0">
+          <h3 className="font-display font-semibold mb-3 sm:mb-4 text-base sm:text-lg">Monthly Ticket Sales & Revenue</h3>
+          <div className="h-52 sm:h-64 lg:h-72 -mx-1">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.monthlySales}>
+              <AreaChart data={data.monthlySales} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="ticketsGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#0d9f7a" stopOpacity={0.35} />
@@ -196,8 +196,8 @@ export function DashboardPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                <YAxis tickLine={false} axisLine={false} width={40} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Area type="monotone" dataKey="tickets" stroke="#0d9f7a" fill="url(#ticketsGrad)" strokeWidth={2} />
                 <Area type="monotone" dataKey="revenue" stroke="#0ea5e9" fill="transparent" strokeWidth={2} />
@@ -206,13 +206,20 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
-          <h3 className="font-display font-semibold mb-4">Event Categories</h3>
-          <div className="h-72">
+        <Card className="p-4 sm:p-5 min-w-0">
+          <h3 className="font-display font-semibold mb-3 sm:mb-4 text-base sm:text-lg">Event Categories</h3>
+          <div className="h-52 sm:h-64 lg:h-72">
             {data.categoryDist.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={data.categoryDist} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3}>
+                  <Pie
+                    data={data.categoryDist}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius="35%"
+                    outerRadius="70%"
+                    paddingAngle={3}
+                  >
                     {data.categoryDist.map((_, i) => (
                       <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                     ))}
@@ -227,15 +234,15 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card className="p-5">
-          <h3 className="font-display font-semibold mb-4">Booking Trends</h3>
-          <div className="h-64">
+      <div className="mt-3 sm:mt-4 grid gap-3 sm:gap-4 xl:grid-cols-2">
+        <Card className="p-4 sm:p-5 min-w-0">
+          <h3 className="font-display font-semibold mb-3 sm:mb-4 text-base sm:text-lg">Booking Trends</h3>
+          <div className="h-48 sm:h-56 lg:h-64 -mx-1">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.monthlySales}>
+              <BarChart data={data.monthlySales} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                <YAxis tickLine={false} axisLine={false} width={40} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Bar dataKey="bookings" fill="#0d9f7a" radius={[8, 8, 0, 0]} />
               </BarChart>
@@ -243,14 +250,25 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
-          <h3 className="font-display font-semibold mb-4">Most Popular Events</h3>
-          <div className="h-64">
+        <Card className="p-4 sm:p-5 min-w-0">
+          <h3 className="font-display font-semibold mb-3 sm:mb-4 text-base sm:text-lg">Most Popular Events</h3>
+          <div className="h-48 sm:h-56 lg:h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.eventPopularity} layout="vertical" margin={{ left: 20 }}>
+              <BarChart
+                data={data.eventPopularity}
+                layout="vertical"
+                margin={{ top: 4, right: 12, left: 0, bottom: 4 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                <XAxis type="number" tickLine={false} axisLine={false} />
-                <YAxis type="category" dataKey="name" width={100} tickLine={false} axisLine={false} />
+                <XAxis type="number" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={88}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 10 }}
+                />
                 <Tooltip />
                 <Bar dataKey="sold" fill="#0ea5e9" radius={[0, 8, 8, 0]} />
               </BarChart>
@@ -259,17 +277,17 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card>
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5">
-            <h3 className="font-display font-semibold">Recent Bookings</h3>
+      <div className="mt-3 sm:mt-4 grid gap-3 sm:gap-4 xl:grid-cols-2">
+        <Card className="min-w-0">
+          <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-100 dark:border-white/5">
+            <h3 className="font-display font-semibold text-base sm:text-lg">Recent Bookings</h3>
           </div>
           <div className="divide-y divide-slate-50 dark:divide-white/5">
             {data.recentBookings.length === 0 && (
-              <p className="p-5 text-sm text-slate-500">No bookings yet</p>
+              <p className="p-4 sm:p-5 text-sm text-slate-500">No bookings yet</p>
             )}
             {data.recentBookings.map((b) => (
-              <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-3">
+              <div key={b.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium truncate">{b.booking_number}</p>
                   <p className="text-xs text-slate-500 truncate">
@@ -285,19 +303,19 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card>
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5">
-            <h3 className="font-display font-semibold">Recent Events</h3>
+        <Card className="min-w-0">
+          <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-100 dark:border-white/5">
+            <h3 className="font-display font-semibold text-base sm:text-lg">Recent Events</h3>
           </div>
           <div className="divide-y divide-slate-50 dark:divide-white/5">
             {data.recentEvents.length === 0 && (
-              <p className="p-5 text-sm text-slate-500">No events yet</p>
+              <p className="p-4 sm:p-5 text-sm text-slate-500">No events yet</p>
             )}
             {data.recentEvents.map((e) => (
-              <div key={e.id} className="px-5 py-3 flex items-center justify-between gap-3">
+              <div key={e.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium truncate">{e.title}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 truncate">
                     {formatDate(e.starts_at)} · {e.venue}
                   </p>
                 </div>

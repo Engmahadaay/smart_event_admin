@@ -15,7 +15,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         ref={ref}
         id={id ?? props.name}
         className={cn(
-          'w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-900 px-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20',
+          'w-full min-h-11 h-11 sm:h-10 sm:min-h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-900 px-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20',
           error && 'border-rose-400',
           className,
         )}

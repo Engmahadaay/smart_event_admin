@@ -298,14 +298,20 @@ export function EventsPage() {
         key: 'title',
         header: 'Event',
         render: (e) => (
-          <div className="min-w-[180px]">
-            <p className="font-medium">{e.title}</p>
-            <p className="text-xs text-slate-500">{formatDate(e.starts_at)} · {e.venue}</p>
+          <div className="min-w-0 sm:min-w-[180px]">
+            <p className="font-medium truncate max-w-[220px] sm:max-w-none">{e.title}</p>
+            <p className="text-xs text-slate-500 truncate">{formatDate(e.starts_at)} · {e.venue}</p>
           </div>
         ),
       },
-      { key: 'category', header: 'Category', render: (e) => e.category?.name ?? '—' },
       {
+        mobileHidden: true,
+        key: 'category',
+        header: 'Category',
+        render: (e) => e.category?.name ?? '—',
+      },
+      {
+        mobileHidden: true,
         key: 'organizer',
         header: 'Organizers',
         render: (e) => {

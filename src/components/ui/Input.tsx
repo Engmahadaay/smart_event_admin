@@ -19,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            'w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-900 px-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 placeholder:text-slate-400',
+            'w-full min-h-11 h-11 sm:h-10 sm:min-h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-900 px-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 placeholder:text-slate-400',
             error && 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20',
             className,
           )}

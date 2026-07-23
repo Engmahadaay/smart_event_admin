@@ -112,24 +112,26 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="Admin-only site_settings (does not duplicate website tables)." />
 
       <div className="grid gap-4 lg:grid-cols-[200px_1fr]">
-        <Card className="p-2 h-fit">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`w-full text-left rounded-xl px-3 py-2.5 text-sm transition ${
-                tab === t.id
-                  ? 'bg-brand-50 text-brand-800 dark:bg-brand-900/30 dark:text-brand-200'
-                  : 'hover:bg-slate-50 dark:hover:bg-white/5'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <Card className="p-2 h-fit overflow-x-auto">
+          <div className="flex lg:flex-col gap-1">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`shrink-0 whitespace-nowrap text-left rounded-xl px-3 py-2.5 text-sm transition touch-target lg:min-h-0 lg:w-full ${
+                  tab === t.id
+                    ? 'bg-brand-50 text-brand-800 dark:bg-brand-900/30 dark:text-brand-200'
+                    : 'hover:bg-slate-50 dark:hover:bg-white/5'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </Card>
 
-        <Card className="p-5 space-y-4">
+        <Card className="p-4 sm:p-5 space-y-4 min-w-0">
           {!data && (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
               `site_settings` is not available yet. Run `npx supabase db push` to apply

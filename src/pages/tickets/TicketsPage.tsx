@@ -126,12 +126,13 @@ export function TicketsPage() {
         header: 'Event',
         render: (t) => (t.event as { title?: string } | null)?.title || '—',
       },
-      { key: 'type', header: 'Type', render: (t) => t.ticket_type_name },
-      { key: 'price', header: 'Price', render: (t) => formatCurrency(Number(t.unit_price)) },
+      { key: 'type', header: 'Type', mobileHidden: true, render: (t) => t.ticket_type_name },
+      { key: 'price', header: 'Price', mobileHidden: true, render: (t) => formatCurrency(Number(t.unit_price)) },
       { key: 'status', header: 'Status', render: (t) => <Badge status={t.status} /> },
       {
         key: 'checked_in',
         header: 'Checked in',
+        mobileHidden: true,
         render: (t) => (t.checked_in_at ? formatDateTime(t.checked_in_at) : '—'),
       },
       {

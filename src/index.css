@@ -29,14 +29,44 @@
   html {
     @apply antialiased;
     font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  html,
+  body,
+  #root {
+    @apply min-h-full max-w-[100vw] overflow-x-hidden;
   }
 
   body {
-    @apply bg-surface-50 text-slate-800 dark:bg-surface-950 dark:text-slate-100 min-h-screen;
+    @apply bg-surface-50 text-slate-800 dark:bg-surface-950 dark:text-slate-100;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Prefer comfortable tap targets on coarse pointers */
+  @media (pointer: coarse) {
+    button,
+    [role="button"],
+    a,
+    input,
+    select,
+    textarea {
+      min-height: 2.75rem;
+    }
   }
 }
 
@@ -47,6 +77,14 @@
 
   .page-enter {
     animation: pageIn 0.35s ease-out;
+  }
+
+  .touch-target {
+    @apply min-h-11 min-w-11;
+  }
+
+  .safe-pb {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 
   @keyframes pageIn {
@@ -63,3 +101,14 @@
   border-radius: 999px;
 }
 .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+/* html5-qrcode camera viewport */
+#admin-qr-reader,
+#qr-reader {
+  width: 100% !important;
+}
+#admin-qr-reader video,
+#qr-reader video {
+  max-width: 100% !important;
+  border-radius: 0;
+}

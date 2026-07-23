@@ -29,7 +29,7 @@ export function Modal({ open, onClose, title, children, size = 'md', footer }: M
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <button
         type="button"
         aria-label="Close overlay"
@@ -40,21 +40,21 @@ export function Modal({ open, onClose, title, children, size = 'md', footer }: M
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full max-h-[90vh] overflow-hidden rounded-2xl bg-white dark:bg-surface-900 shadow-2xl border border-slate-200 dark:border-white/10 flex flex-col page-enter',
-          size === 'md' && 'max-w-lg',
-          size === 'lg' && 'max-w-2xl',
-          size === 'xl' && 'max-w-4xl',
+          'relative flex w-full max-h-[92dvh] sm:max-h-[90vh] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-surface-900 shadow-2xl border border-slate-200 dark:border-white/10 page-enter',
+          size === 'md' && 'sm:max-w-lg',
+          size === 'lg' && 'sm:max-w-2xl',
+          size === 'xl' && 'sm:max-w-4xl',
         )}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 px-5 py-4">
-          <h2 className="text-lg font-semibold font-display">{title}</h2>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/5 px-4 sm:px-5 py-3.5 sm:py-4 shrink-0">
+          <h2 className="text-base sm:text-lg font-semibold font-display truncate pr-2">{title}</h2>
+          <Button variant="ghost" size="sm" className="touch-target shrink-0" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4">{children}</div>
         {footer && (
-          <div className="border-t border-slate-100 dark:border-white/5 px-5 py-4 flex justify-end gap-2">
+          <div className="shrink-0 border-t border-slate-100 dark:border-white/5 px-4 sm:px-5 py-3 sm:py-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 safe-pb [&>button]:w-full sm:[&>button]:w-auto">
             {footer}
           </div>
         )}
