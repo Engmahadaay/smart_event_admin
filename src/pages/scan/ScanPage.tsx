@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Html5Qrcode } from 'html5-qrcode'
+import type { Html5Qrcode } from 'html5-qrcode'
 import { AlertCircle, Camera, CheckCircle2, Keyboard, XCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
@@ -133,22 +133,28 @@ export function ScanPage() {
   useEffect(() => {
     if (mode !== 'camera') return undefined
 
+    let cancelled = false
     const elId = 'admin-qr-reader'
-    const scanner = new Html5Qrcode(elId)
-    scannerRef.current = scanner
 
-    scanner
-      .start(
-        { facingMode: 'environment' },
-        { fps: 8, qrbox: { width: 240, height: 240 } },
-        (decoded) => {
-          void processToken(decoded)
-        },
-        () => {},
-      )
-      .catch(() => setError('Camera permission denied or unavailable. Use manual entry.'))
+    void import('html5-qrcode').then(({ Html5Qrcode }) => {
+      if (cancelled) return
+      const scanner = new Html5Qrcode(elId)
+      scannerRef.current = scanner
+
+      scanner
+        .start(
+          { facingMode: 'environment' },
+          { fps: 8, qrbox: { width: 240, height: 240 } },
+          (decoded) => {
+            void processToken(decoded)
+          },
+          () => {},
+        )
+        .catch(() => setError('Camera permission denied or unavailable. Use manual entry.'))
+    })
 
     return () => {
+      cancelled = true
       if (scannerRef.current?.isScanning) {
         scannerRef.current.stop().catch(() => {})
       }
